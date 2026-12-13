@@ -1,0 +1,54 @@
+{
+  "buildCommand": "npm run build && mv dist/index.html dist/terminal.html && cp -R insel/. dist/",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "jorisgeis.de"
+        }
+      ],
+      "destination": "/insel.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.jorisgeis.de"
+        }
+      ],
+      "destination": "/insel.html"
+    },
+    {
+      "source": "/",
+      "destination": "/terminal.html"
+    },
+    {
+      "source": "/index.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "jorisgeis.de"
+        }
+      ],
+      "destination": "/insel.html"
+    },
+    {
+      "source": "/index.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.jorisgeis.de"
+        }
+      ],
+      "destination": "/insel.html"
+    },
+    {
+      "source": "/index.html",
+      "destination": "/terminal.html"
+    }
+  ]
+}

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#12233c" />
+    <meta
+      name="description"
+      content="Joris Geis, freier Webentwickler in Oldenburg. Entdecke vier Projekte auf meiner Insel oder frag eine Website, Web-App oder neue Funktion an."
+    />
+    <title>Joris Geis · Inselbüro – Webentwicklung aus Oldenburg</title>
+    <link rel="icon" href="bilder/insel.svg" />
+    <link rel="stylesheet" href="insel.css" />
+  </head>
+  <body>
+    <h1 class="sr">Joris Geis – Freier Webentwickler aus Oldenburg</h1>
+    <main id="map" aria-label="Projektinsel" aria-describedby="hint">
+      <div id="world">
+        <img
+          class="terrain"
+          id="day"
+          src="bilder/tag.webp"
+          draggable="false"
+          alt=""
+          fetchpriority="high"
+        />
+        <img class="terrain" id="dusk" data-src="bilder/nacht.webp" draggable="false" alt="" />
+        <canvas id="life" width="1672" height="941" aria-hidden="true"></canvas>
+        <div id="walker" aria-hidden="true"></div>
+      </div>
+      <div id="markers"></div>
+    </main>
+    <div class="vignette"></div>
+    <header>
+      <button class="plate profile" data-to="profil" aria-label="Über Joris Geis">
+        <span class="portrait" data-art="face"></span>
+        <span><strong>Joris Geis</strong><small>Webentwickler · Oldenburg</small></span>
+        <span class="chev" data-art="right"></span>
+      </button>
+      <nav class="utility" aria-label="Einstellungen">
+        <button
+          class="plate square"
+          id="light"
+          title="Abendansicht"
+          aria-label="Abendansicht"
+          aria-pressed="false"
+          data-art="moon"
+        ></button>
+        <button
+          class="plate square"
+          id="sound"
+          title="Inselklänge"
+          aria-label="Inselklänge"
+          aria-pressed="false"
+          data-art="mute"
+        ></button>
+        <button
+          class="plate square"
+          data-to="hilfe"
+          title="Hilfe zur Karte"
+          aria-label="Hilfe zur Karte"
+          data-art="help"
+        ></button>
+      </nav>
+    </header>
+    <div id="hint">
+      <span data-art="hand"></span><span id="hintText">Karte ziehen · Gebäude öffnen</span>
+    </div>
+    <nav class="tools" aria-label="Kartenausschnitt">
+      <button
+        class="plate square"
+        id="reset"
+        title="Zur Startansicht"
+        aria-label="Zur Startansicht"
+        data-art="target"
+      ></button>
+      <div class="plate zoom">
+        <button id="plus" aria-label="Vergrößern" title="Vergrößern" data-art="plus"></button
+        ><button id="minus" aria-label="Verkleinern" title="Verkleinern" data-art="minus"></button>
+      </div>
+    </nav>
+    <div class="overview">
+      <div id="mini" aria-label="Übersichtskarte" role="group">
+        <div id="viewport"></div>
+      </div>
+    </div>
+    <nav class="dock" aria-label="Inselbüro">
+      <button class="plate" data-to="projekte"><span data-art="map"></span>Projekte</button>
+      <button class="plate" data-to="leistungen"><span data-art="case"></span>Leistungen</button>
+      <button class="plate orange" data-to="anfrage">
+        <span data-art="mail"></span><span>Projekt anfragen</span
+        ><span class="short">Anfragen</span>
+      </button>
+    </nav>
+    <div class="sr" id="status" role="status"></div>
+    <dialog aria-labelledby="heading" id="sheet">
+      <div class="bar">
+        <button id="back" data-art="left" aria-label="Zurück"></button><strong id="section"></strong
+        ><button id="close" data-art="close" aria-label="Schließen"></button>
+      </div>
+      <div id="article"></div>
+    </dialog>
+    <noscript
+      ><aside>
+        Ich bin Joris Geis, Webentwickler aus Oldenburg. Für Websites, Web-Apps oder Erweiterungen
+        schreib mir an <a href="mailto:geis.joris@gmail.com">geis.joris@gmail.com</a>. Für die
+        interaktive Projektkarte bitte JavaScript einschalten.
+      </aside></noscript
+    >
+    <script src="grafik.js"></script>
+    <script src="karte.js"></script>
+    <script src="buero.js"></script>
+  </body>
+</html>
