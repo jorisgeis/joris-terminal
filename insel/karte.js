@@ -84,7 +84,8 @@ for (const [i, p] of places.entries()) {
   dot.setAttribute('aria-label', dot.title);
   dot.style.cssText =
     'left:' + (p.xy[0] / W) * 100 + '%;top:' + (p.xy[1] / H) * 100 + '%;--dot:' + p.color;
-  dot.onclick = () => {
+  dot.onclick = (e) => {
+    if (e.detail && miniSwiped) return;
     initialView = false;
     hint(p.name + ' · ' + p.label);
     focusPlace(p, false);
@@ -257,12 +258,22 @@ $('#reset').onclick = () => {
   startView(true);
   hint('Startansicht · Wähle einen Ort');
 };
+function panToX(nx) {
+  initialView = false;
+  moveTo(nx, y, scale, 0);
+}
+
+// Decide once per swipe so small sideways movements on a vertical stroke do nothing.
+function swipeAxis(dx, dy) {
+  if (Math.hypot(dx, dy) < 5) return null;
+  return Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+}
 map.addEventListener(
   'wheel',
   (e) => {
     if (e.ctrlKey || e.metaKey) return;
     e.preventDefault();
-    magnify(Math.exp(clamp(-e.deltaY * 0.0017, -0.34, 0.34)), e.clientX, e.clientY);
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) panToX(x - e.deltaX);
   },
   { passive: false },
 );
@@ -277,7 +288,7 @@ function center() {
 }
 function arm() {
   const [a, b, d] = center();
-  gesture = { a, b, d, s: scale, ox: (a - x) / scale, oy: (b - y) / scale };
+  gesture = { a, b, d, x, s: scale, oy: (b - y) / scale };
 }
 map.onpointerdown = (e) => {
   if (e.button !== 0) return;
@@ -292,14 +303,19 @@ map.onpointermove = (e) => {
   pointers.set(e.pointerId, [e.clientX, e.clientY]);
   const [a, b, d] = center(),
     g = gesture;
-  if (!ignoreTap && Math.hypot(a - g.a, b - g.b) < 5) return;
-  map.classList.add('dragging');
-  ignoreTap = true;
+  if (pointers.size === 1) {
+    g.axis ??= swipeAxis(a - g.a, b - g.b);
+    if (!g.axis) return;
+    ignoreTap = true;
+    if (g.axis === 'y') return;
+    map.classList.add('dragging');
+    panToX(g.x + a - g.a);
+    return;
+  }
+  // Pinch around the original height. Moving both fingers vertically must not pan.
+  const ns = clamp((g.s * d) / g.d, minScale, minScale * 2.6);
   initialView = false;
-  scale = clamp((g.s * d) / g.d, minScale, minScale * 2.6);
-  x = a - g.ox * scale;
-  y = b - g.oy * scale;
-  render();
+  moveTo(a - ((g.a - g.x) / g.s) * ns, g.b - g.oy * ns, ns, 0);
 };
 map.onpointerup = map.onpointercancel = (e) => {
   pointers.delete(e.pointerId);
@@ -327,20 +343,29 @@ map.addEventListener(
   },
   true,
 );
-function seek(e) {
+function seek(clientX) {
   const r = mini.getBoundingClientRect();
-  const a = ((e.clientX - r.left) / r.width) * W,
-    b = ((e.clientY - r.top) / r.height) * H;
-  initialView = false;
-  moveTo(w / 2 - a * scale, h / 2 - b * scale, scale, 0);
+  const a = ((clientX - r.left) / r.width) * W;
+  panToX(w / 2 - a * scale);
 }
+let miniStart,
+  miniSwiped = false;
 mini.onpointerdown = (e) => {
-  if (e.target.closest('button')) return;
-  mini.setPointerCapture(e.pointerId);
-  seek(e);
+  if (e.button !== 0 || !e.isPrimary) return;
+  miniSwiped = false;
+  miniStart = { x: e.clientX, y: e.clientY };
+  (e.target.closest('button') || mini).setPointerCapture(e.pointerId);
 };
 mini.onpointermove = (e) => {
-  if (mini.hasPointerCapture(e.pointerId)) seek(e);
+  if (!miniStart || !e.isPrimary) return;
+  miniStart.axis ??= swipeAxis(e.clientX - miniStart.x, e.clientY - miniStart.y);
+  if (miniStart.axis) miniSwiped = true;
+  if (miniStart.axis === 'x') seek(e.clientX);
+};
+mini.onpointerup = mini.onpointercancel = (e) => {
+  if (!e.isPrimary) return;
+  if (e.type === 'pointerup' && !miniStart?.axis && !e.target.closest('button')) seek(e.clientX);
+  miniStart = null;
 };
 document.addEventListener('keydown', (e) => {
   if (sheet.open || e.altKey || e.metaKey || e.ctrlKey) return;

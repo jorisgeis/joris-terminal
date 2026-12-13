@@ -133,7 +133,7 @@ const pages = {
     heading('Willkommen im Inselbüro') +
       '<p>Die Insel ist erfunden, die Projekte sind echt. Klicke auf ein Gebäude oder Schild, um meine Arbeit kennenzulernen.</p><h3>' +
       art('map') +
-      'Orientierung</h3><p>Verschiebe die Karte mit der Maus oder einem Finger. Mit zwei Fingern, dem Mausrad oder den Zoomtasten änderst du die Größe. In der kleinen Karte kannst du direkt zu einem Ort springen.</p><p>Tippe auf einen Weg, um meine Figur dorthin zu schicken. Die Häkchen zeigen, welche Projekte du schon besucht hast.</p><h3>' +
+      'Orientierung</h3><p>Ziehe die Karte nach links oder rechts. Zum Zoomen nutze zwei Finger oder die Tasten + und −. In der kleinen Karte kannst du direkt zu einem Ort springen.</p><p>Tippe auf einen Weg, um meine Figur dorthin zu schicken. Die Häkchen zeigen, welche Projekte du schon besucht hast.</p><h3>' +
       art('terminal') +
       'Tastatur</h3><dl><dt>Pfeile</dt><dd>Karte verschieben</dd><dt>1 bis 4</dt><dd>Projekt öffnen</dd><dt>+ und −</dt><dd>Zoom ändern</dd><dt>0</dt><dd>Zur Startansicht</dd><dt>Esc</dt><dd>Fenster schließen</dd></dl>' +
       button('projekte', 'Zur Projektliste', 'map'),
