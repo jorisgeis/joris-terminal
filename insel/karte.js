@@ -54,6 +54,7 @@ let w,
   h,
   scale,
   minScale,
+  overviewY,
   x,
   y,
   flight,
@@ -154,6 +155,9 @@ function layoutPins() {
   }
 }
 
+function atOverview(s = scale) {
+  return s <= minScale + 0.0001;
+}
 function render() {
   x = clamp(x, w - W * scale, 0);
   y = clamp(y, h - H * scale, 0);
@@ -168,10 +172,12 @@ function render() {
     height: (h / H / scale) * 100 + '%',
   });
   $('#plus').disabled = scale >= minScale * 2.6 - 0.0001;
-  $('#minus').disabled = scale <= minScale + 0.0001;
+  $('#minus').disabled = atOverview();
 }
 function moveTo(nx, ny, ns, ms = 380) {
   cancelAnimationFrame(flight);
+  // On wide screens the island can still be taller than the viewport at minimum zoom.
+  if (atOverview(ns)) ny = overviewY;
   const start = performance.now(),
     a = x,
     b = y,
@@ -197,14 +203,7 @@ function moveTo(nx, ny, ns, ms = 380) {
 function startView(animate = false) {
   initialView = true;
   const cx = w / h < 1.05 ? 935 : 836;
-  const topGap = h < 600 ? 68 : 112;
-  const offset = clamp((h - H * minScale) / 2, h - H * minScale, 0);
-  moveTo(
-    w / 2 - cx * minScale,
-    Math.min(0, Math.max(offset, topGap - 188 * minScale)),
-    minScale,
-    animate ? 350 : 0,
-  );
+  moveTo(w / 2 - cx * minScale, overviewY, minScale, animate ? 350 : 0);
 }
 function measure() {
   const oldScale = scale / minScale,
@@ -214,6 +213,8 @@ function measure() {
   h = map.clientHeight;
   measureHUD();
   minScale = Math.max(w / W, h / H, 740 / W);
+  const topGap = h < 600 ? 68 : 112;
+  overviewY = Math.min(0, Math.max((h - H * minScale) / 2, topGap - 188 * minScale));
   if (initialView) startView();
   else {
     const ns = clamp(oldScale, 1, 2.6) * minScale;
@@ -251,19 +252,19 @@ document.fonts.ready.then(() => {
   measureHUD();
   render();
 });
-hint();
+hint(matchMedia('(pointer: fine)').matches ? 'Mit dem Mausrad zoomen · Orte öffnen' : '');
 $('#plus').onclick = () => magnify(1.3, w / 2, h / 2, 230);
 $('#minus').onclick = () => magnify(1 / 1.3, w / 2, h / 2, 230);
 $('#reset').onclick = () => {
   startView(true);
   hint('Startansicht · Wähle einen Ort');
 };
-function panToX(nx) {
+function panTo(nx, ny) {
   initialView = false;
-  moveTo(nx, y, scale, 0);
+  moveTo(nx, ny, scale, 0);
 }
 
-// Decide once per swipe so small sideways movements on a vertical stroke do nothing.
+// In the overview, ignore small sideways movements on a vertical swipe.
 function swipeAxis(dx, dy) {
   if (Math.hypot(dx, dy) < 5) return null;
   return Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
@@ -273,7 +274,18 @@ map.addEventListener(
   (e) => {
     if (e.ctrlKey || e.metaKey) return;
     e.preventDefault();
-    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) panToX(x - e.deltaX);
+    const unit =
+      e.deltaMode === WheelEvent.DOM_DELTA_LINE
+        ? 16
+        : e.deltaMode === WheelEvent.DOM_DELTA_PAGE
+          ? h
+          : 1;
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) panTo(x - e.deltaX * unit, y);
+    else if (e.deltaY) {
+      const factor = Math.exp(clamp(-e.deltaY * unit * 0.0017, -0.34, 0.34));
+      magnify(factor, e.clientX, e.clientY);
+    }
+    if (pointers.size) arm();
   },
   { passive: false },
 );
@@ -288,7 +300,7 @@ function center() {
 }
 function arm() {
   const [a, b, d] = center();
-  gesture = { a, b, d, x, s: scale, oy: (b - y) / scale };
+  gesture = { a, b, d, x, y, s: scale };
 }
 map.onpointerdown = (e) => {
   if (e.button !== 0) return;
@@ -307,15 +319,15 @@ map.onpointermove = (e) => {
     g.axis ??= swipeAxis(a - g.a, b - g.b);
     if (!g.axis) return;
     ignoreTap = true;
-    if (g.axis === 'y') return;
+    if (atOverview() && g.axis === 'y') return;
     map.classList.add('dragging');
-    panToX(g.x + a - g.a);
+    panTo(g.x + a - g.a, g.y + b - g.b);
     return;
   }
-  // Pinch around the original height. Moving both fingers vertically must not pan.
+  // Keep the point between both fingers under their moving midpoint.
   const ns = clamp((g.s * d) / g.d, minScale, minScale * 2.6);
   initialView = false;
-  moveTo(a - ((g.a - g.x) / g.s) * ns, g.b - g.oy * ns, ns, 0);
+  moveTo(a - ((g.a - g.x) / g.s) * ns, b - ((g.b - g.y) / g.s) * ns, ns, 0);
 };
 map.onpointerup = map.onpointercancel = (e) => {
   pointers.delete(e.pointerId);
@@ -343,10 +355,11 @@ map.addEventListener(
   },
   true,
 );
-function seek(clientX) {
+function seek({ clientX, clientY }) {
   const r = mini.getBoundingClientRect();
   const a = ((clientX - r.left) / r.width) * W;
-  panToX(w / 2 - a * scale);
+  const b = ((clientY - r.top) / r.height) * H;
+  panTo(w / 2 - a * scale, h / 2 - b * scale);
 }
 let miniStart,
   miniSwiped = false;
@@ -360,11 +373,11 @@ mini.onpointermove = (e) => {
   if (!miniStart || !e.isPrimary) return;
   miniStart.axis ??= swipeAxis(e.clientX - miniStart.x, e.clientY - miniStart.y);
   if (miniStart.axis) miniSwiped = true;
-  if (miniStart.axis === 'x') seek(e.clientX);
+  if (miniSwiped && (!atOverview() || miniStart.axis === 'x')) seek(e);
 };
 mini.onpointerup = mini.onpointercancel = (e) => {
   if (!e.isPrimary) return;
-  if (e.type === 'pointerup' && !miniStart?.axis && !e.target.closest('button')) seek(e.clientX);
+  if (e.type === 'pointerup' && !miniStart?.axis && !e.target.closest('button')) seek(e);
   miniStart = null;
 };
 document.addEventListener('keydown', (e) => {
@@ -374,8 +387,7 @@ document.addEventListener('keydown', (e) => {
   ];
   if (dir) {
     e.preventDefault();
-    initialView = false;
-    moveTo(x + dir[0], y + dir[1], scale, 0);
+    panTo(x + dir[0], y + dir[1]);
   }
   if (/^[1-9]$/.test(e.key) && Number(e.key) <= places.length)
     navigate(places[Number(e.key) - 1].id);
